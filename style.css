@@ -1,0 +1,164 @@
+    <style>
+        /* 样式与之前相同，略... 完整内容见下方 */
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+        body { background: #13171c; color: #dde5ee; font: 14px/1.45 "PingFang SC", system-ui, sans-serif; user-select: none; touch-action: manipulation; }
+        .scr { display: none; min-height: 100vh; padding: 10px; max-width: 560px; margin: 0 auto }
+        .scr.on { display: block }
+        h1 { font-size: 26px; text-align: center; margin: 24px 0 4px }
+        .sub { text-align: center; color: #7f8ea3; margin-bottom: 24px; font-size: 13px }
+        button { background: #27374a; color: #dde5ee; border: 1px solid #3d5470; border-radius: 10px; padding: 11px 16px; font-size: 15px; touch-action: manipulation; min-height: 44px; cursor: pointer; }
+        button:disabled { opacity: .35 }
+        button.warn { background: #5a3030; border-color: #8a4a4a }
+        button.good { background: #2a4a34; border-color: #3f7a52 }
+        button.sel { background: #3a5a80; border-color: #ffd75e }
+.authorBox { text-align:center; color:#8fa0b5; font-size:12px; line-height:1.7; margin:-12px auto 20px; padding:7px 10px; max-width:340px; border-top:1px solid #293543; border-bottom:1px solid #293543; }
+        .authorBox span { color:#708197; }
+        .tut h4 { margin:14px 0 6px; color:#ffd75e; font-size:15px; }
+        .tut .tip { background:#1b2835; border:1px solid #30445a; border-radius:9px; padding:9px 10px; margin:8px 0; }
+        .tut .step { background:#182028; border-left:3px solid #3d5470; padding:8px 10px; margin:6px 0; border-radius:0 8px 8px 0; }
+        .menu { display: flex; flex-direction: column; gap: 14px; max-width: 300px; margin: 0 auto }
+        .menu button { padding: 18px 16px; font-size: 18px }
+        .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+        .back { margin-bottom: 10px }
+        h3 { margin: 12px 0 8px; color: #9fc1e8 }
+        .mut { color: #7f8ea3; font-size: 13px }
+        #scrBattle { height: calc(100vh - 20px); max-width: 900px; padding-bottom: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+        #bTop { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; background: #1b222b; border-radius: 10px; flex-wrap: wrap; font-size: 13px; position: relative; z-index: 10; }
+        #bTop .pts { font-size: 22px; font-weight: bold; color: #ffd75e; background: #0a0f14; padding: 2px 12px; border-radius: 8px; border: 1px solid #3d5470 }
+        #boardViewport { flex: 1 1 auto; min-height: 0; overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border-radius: 10px; background: #0a0e12; scrollbar-width: thin; }
+        
+        .boardControls { position: sticky; top: 3px; z-index: 12; display: flex; justify-content: flex-end; align-items: center; gap: 4px; width: 100%; padding: 3px 5px; box-sizing: border-box; pointer-events: none; }
+        .boardControls .zoomLabel { background: rgba(10,15,20,.84); color:#aabbd0; border-radius:999px; padding:3px 7px; font-size:10px; }
+        .boardControls button { pointer-events:auto; width:28px; height:26px; padding:0; border-radius:7px; border:1px solid #3a4c63; background:#17202b; color:#dce8f5; font-size:16px; line-height:1; }
+        .boardControls button:active { transform:scale(.94); }
+        .boardHint { position: sticky; top: 0; left: 0; z-index: 8; width: max-content; margin: 3px auto 0; padding: 3px 10px; border-radius: 999px; background: rgba(10,15,20,.78); color: #8fa4bb; font-size: 11px; pointer-events: none; }
+        #board { display: grid; grid-template-columns: 24px repeat(6, 84px); gap: 3px; width: max-content; min-width: 100%; background: #0e1114; padding: 5px; border-radius: 10px; }
+        .rlab { font-size: 11px; color: #66788e; display: flex; align-items: center; justify-content: center }
+        .cell { aspect-ratio: 1/1.02; width: 84px; background: #1d2530; border: 1px solid #2b3648; border-radius: 7px; position: relative; min-height: 76px; overflow: hidden }
+        .cell.rearE { background: #241c1c }
+        .cell.rearP { background: #1a2320 }
+        .cell.terrain-hill { background: #34402b }
+        .cell.terrain-mountain { background: #3d3b36 }
+        .cell.terrain-high { background: #25272b }
+        .cell.terrain-river { background: #263e55 }
+        .cell.terrain-blocked { background: #15181c; opacity: .72 }
+        .terrain-mark { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 2px; font-size: 10px; opacity: .65; pointer-events: none }
+        .terrain-name { position: absolute; left: 3px; bottom: 2px; font-size: 7px; color: #b8c8da; opacity: .75; pointer-events: none }
+        .cell.ownP { background: #1b2b40 }
+        .cell.ownE { background: #382222 }
+        .cell.contested { background: #31264d }
+        .cell.hl { border-color: #ffd75e; box-shadow: inset 0 0 10px #ffd75e }
+        .cell.hl2 { border-color: #ff6b5e; box-shadow: inset 0 0 10px #ff6b5e }
+        .unit { position: absolute; inset: 2px; border-radius: 6px; padding: 5px 6px; font-size: 11px; line-height: 1.2; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s ease; overflow: hidden }
+        .unit.pl { background: #274b6e; border: 1px solid #5a8ac0 }
+        .unit.ai { background: #6e3232; border: 1px solid #c05a5a }
+        .unit .st { display: flex; justify-content: space-between; color: #ffd75e; font-size: 10px; align-items: center; gap: 2px; min-width: 0 }
+        .unit .st .type-tag { font-size: 7px; background: #2b3c52; padding: 1px 3px; border-radius: 3px; color: #9fc1e8; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46px }
+        .unit .nm { white-space: normal; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 11px; line-height: 1.15; margin-top: 3px; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+        .unit.slowed { opacity: .5 }
+        .unit.selected-unit { outline: 3px solid #fff !important; box-shadow: 0 0 0 3px #ffd75e, 0 0 22px rgba(255, 215, 94, 0.95) !important; z-index: 5; border-radius: 5px; filter: brightness(1.18) saturate(1.25) }
+        .unit.attacked-unit { filter: saturate(0.3) brightness(0.7); opacity: 0.8 }
+        .unit.attack-target { outline: 3px solid #ff6b5e !important; box-shadow: 0 0 0 3px rgba(255,107,94,.35), 0 0 18px rgba(255,107,94,.8) !important; z-index: 4; }
+        .cell.hl2 .unit { outline: 2px solid #ff6b5e; }
+        
+        .hpbar { height: 5px; background: #111; border-radius: 2px; margin: 1px 0 }
+        .hpbar i { display: block; height: 100%; background: #6fce6f; border-radius: 2px }
+        .defense-indicators { display: flex; gap: 4px; height: 9px; margin-top: 1px; overflow: hidden; }
+        .defense-indicators span { flex: 1; min-width: 0; border-radius: 3px; border: 1px solid rgba(255,255,255,.14); font-size: 7px; line-height: 7px; text-align: center; white-space: nowrap; overflow: hidden; color: #10151a; font-weight: 800; }
+        .defense-indicators .era { background: #ffad45; }
+        .defense-indicators .aps { background: #58c7ff; }
+        .baseslot { color: #ffd75e; font-size: 16px; text-align: center; line-height: 1.15; position: absolute; inset: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; z-index: 1 }
+        .baseslot .status { font-size: 8px; color: #7f8ea3; display: block; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis }
+        #battleBottom { flex: 0 0 auto; background: rgba(19,23,28,.98); border-top: 1px solid #33465e; padding: 3px 0 2px; z-index: 12; box-shadow: 0 -6px 18px rgba(0,0,0,.25); }
+        #actBar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; min-height: 44px; max-height: 96px; overflow-y: auto; padding: 3px 0 }
+        #actBar button { font-size: 13px; padding: 8px 12px; min-height: 38px }
+        #hand { display: flex; gap: 9px; overflow-x: auto; padding: 7px 2px 8px; min-height: 118px; max-height: 128px; scroll-behavior: smooth; touch-action: pan-x; scrollbar-width: thin }
+        .hc { flex: 0 0 164px; min-height: 106px; box-sizing: border-box; background: #202b38; border: 2px solid #35496a; border-radius: 10px; padding: 8px 9px; font-size: 11px; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; justify-content: center; overflow: hidden }
+        .hc.selc { border-color: #fff; box-shadow: 0 0 0 3px #ffd75e, 0 0 18px rgba(255,215,94,.9); transform: translateY(-2px); background: #314b68 }
+        .hc .cn { font-size: 15px; color: #ffd75e; white-space: normal; overflow: hidden; word-break: break-word; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 5px }
+        .hc .ct { color: #8fb8e8; font-size: 11px; line-height: 1.25; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+        #log { height: 74px; flex: 0 0 74px; overflow-y: auto; background: #10151a; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #9fb2c8; margin-top: 6px }
+        #log p { margin-bottom: 2px; border-bottom: 1px solid #1a222e; padding: 3px 0; white-space: pre-wrap; line-height: 1.45 }
+        @media (max-width: 420px) {
+            #scrBattle { height: 100dvh; padding: 6px; }
+            #board { grid-template-columns: 22px repeat(6, 82px); gap: 2px; padding: 4px; }
+            .cell { width: 82px; min-height: 74px; }
+            .unit { padding: 4px 5px; }
+            .unit .nm { font-size: 10px; }
+            .hc { flex-basis: 154px; min-height: 102px; }
+            .baseslot { font-size: 14px }
+            .baseslot .status { font-size: 7px }
+        }
+
+        .cardbox { background: #1d2733; border: 1px solid #33465e; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px }
+        .cardbox .t { color: #ffd75e; font-size: 13px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px }
+        .cardbox .d { color: #9fb2c8; font-size: 12px; margin-top: 2px }
+        .tag { display: inline-block; background: #2b3c52; border-radius: 4px; padding: 0 6px; font-size: 11px; margin-right: 2px; color: #9fc1e8; white-space: nowrap }
+        .tag.ace { background: #5a4a20; color: #ffd75e }
+        .tag.elite { background: #3a2a52; color: #c9a8ff }
+        .deckline { display: flex; justify-content: space-between; align-items: center; background: #1d2733; border-radius: 8px; padding: 6px 10px; margin-bottom: 4px }
+        .era-section { margin: 12px 0 18px; }
+        .nation-section{margin:18px 0 28px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}.nation-title{font-size:22px;font-weight:800;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid rgba(255,255,255,.12)}
+        .era-title { margin: 12px 0 8px; padding: 8px 10px; background: #202d3b; border-left: 4px solid #ffd75e; border-radius: 6px; color: #ffd75e; font-size: 15px; }
+        .type-title { margin: 8px 2px 5px; color: #9fc1e8; font-size: 13px; }
+        .cardbox { overflow: visible; }
+        .cardbox .t .name { flex: 1 1 160px; min-width: 0; word-break: break-word; }
+        .card-main { color: #dde5ee !important; }
+        .defense-line { color: #c4d3e4 !important; }
+        .ammo-list { margin-top: 3px; }
+        .ammo-line { padding: 2px 0 2px 8px; border-top: 1px solid rgba(255,255,255,.05); line-height: 1.35; word-break: break-word; }
+        .ovl { position: fixed; inset: 0; background: rgba(0, 0, 0, .85); display: none; align-items: center; justify-content: center; z-index: 9 }
+        .ovl.on { display: flex }
+        .ovl .box { background: #1c2530; border: 1px solid #3d5470; border-radius: 14px; padding: 28px 24px; text-align: center; max-width: 340px; width: 90% }
+         .tut { background:#10151a; border-radius:12px; padding:0; font-size:14px; color:#cbd6e3; line-height:1.7; overflow:hidden; }
+        .tutHead{background:linear-gradient(135deg,#1d2a38,#17212b);padding:18px 16px;border-bottom:1px solid #30445a;}
+        .tutHead .eyebrow{font-size:11px;color:#8fa4bb;letter-spacing:1px;margin-bottom:4px;}
+        .tutHead h2{font-size:22px;color:#fff;margin:0 0 5px;}
+        .tutHead p{color:#9fb0c3;font-size:13px;margin:0;}
+        .tutProgress{height:4px;background:#263342;}
+        .tutProgress i{display:block;height:100%;background:#ffd75e;transition:width .2s;}
+        .tutBody{padding:16px;}
+        .tutGoal{background:#253445;border:1px solid #3d5470;border-radius:10px;padding:11px 12px;margin-bottom:14px;}
+        .tutGoal b{color:#ffd75e;}
+        .tutStep{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:11px 10px;background:#182028;border-radius:9px;}
+        .tutNum{flex:0 0 27px;height:27px;border-radius:50%;background:#3a5a80;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;}
+        .tutStep b{color:#fff;}
+        .tutTip{background:#19261f;border:1px solid #35553f;border-radius:9px;padding:10px 11px;margin-top:12px;color:#b9d5c1;}
+        .tutWarn{background:#2a2320;border:1px solid #60473b;border-radius:9px;padding:10px 11px;margin-top:12px;color:#dfc3b5;}
+        .tutNav{display:flex;gap:8px;margin-top:16px;}
+        .tutNav button{flex:1;}
+        .tutDots{display:flex;justify-content:center;gap:5px;margin-top:10px;}
+        .tutDots i{width:7px;height:7px;border-radius:50%;background:#3b4858;}
+        .tutDots i.on{background:#ffd75e;}
+        input { background: #10151a; border: 1px solid #3d5470; color: #dde5ee; border-radius: 8px; padding: 10px 12px; font-size: 15px; min-height: 44px }
+        #toast { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); background: rgba(10, 15, 20, 0.92); color: #fff; padding: 12px 24px; border-radius: 12px; border-left: 6px solid #ffd75e; font-size: 16px; font-weight: bold; z-index: 99; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); display: none; max-width: 90%; text-align: center; pointer-events: none; transition: opacity 0.3s }
+        #toast.show { display: block; opacity: 1 }
+        #toast.info { border-left-color: #4fc3f7 }
+        #toast.success { border-left-color: #81c784 }
+        #toast.warning { border-left-color: #ffb74d }
+        #toast.danger { border-left-color: #ef5350 }
+        #ammoPanel { position: fixed; bottom: 0; left: 0; right: 0; background: #1b222b; border-top: 2px solid #3d5470; padding: 10px; z-index: 20; max-height: 50vh; overflow-y: auto; display: none }
+        #ammoPanel.on { display: block }
+        .ammo-item.plane-weapon { border-color:#4b6f92; }\n        .ammo-item.plane-weapon:hover { border-color:#ffd75e; background:#2c3b4b; }\n        .ammo-item { background: #242e3a; border: 1px solid #3d5470; cursor:pointer; border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center }
+        .ammo-info { flex: 1 }
+        .ammo-name { font-weight: bold; color: #ffd75e }
+        .ammo-desc { font-size: 11px; color: #9fb2c8 }
+        .ammo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .ammo-header .title { font-weight: bold; font-size: 15px; }
+        .ammo-header .back-btn { padding: 4px 14px; font-size: 13px; min-height: 32px; background: #3d5470; border-color: #5a7a9a; }
+        .ammo-header .back-btn:hover { background: #4a6488; }
+    </style>
+
+<style id="v067-equipment-css">
+.equipment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin-top:8px}
+.equipment-item{padding:7px 9px;border:1px solid rgba(255,255,255,.10);border-radius:8px;background:rgba(0,0,0,.12)}
+.equipment-item .label{font-size:11px;opacity:.65}.equipment-item .value{font-size:13px;font-weight:600}
+</style>
+
+<style id="v068-equipment-css">
+.equip-detail{margin-top:8px;padding:8px;border-top:1px solid rgba(255,255,255,.10)}
+.equip-detail-title{font-weight:700;font-size:12px;margin-bottom:6px}
+.equip-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.equip-item{padding:5px 7px;border-radius:7px;background:rgba(255,255,255,.045)}
+.equip-item .k{font-size:10px;opacity:.62}.equip-item .v{font-size:12px;font-weight:600}
+</style>
